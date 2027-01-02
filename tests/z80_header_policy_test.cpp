@@ -233,6 +233,7 @@ int main() {
         int violations = 0;
         violations += scanPublicHeader(includeDirectory, "z80.h", results);
         violations += scanPublicHeader(includeDirectory, "z80_bus_interface.h", results);
+        violations += scanPublicHeader(includeDirectory, "z80_memory_tracker.h", results);
         violations += scanPublicHeader(includeDirectory, "z80_types.h", results);
 
         std::cout << "Header policy test: " << results.checks - results.failures << "/" << results.checks

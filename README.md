@@ -98,6 +98,30 @@ See the *test* directory (e.g. `tests/z80_test_support.h`) for a complete, runna
     `z80_separate_translation_unit_test`, `z80_header_policy_test`, `z80_build_policy_test`) so they cannot be
     silently reintroduced; see *Testing → Portability regression tests*.
 
+### Dynamic memory tracker
+
+*   `include/z80_memory_tracker.h` provides an opt-in, header-only, consumer-side dynamic memory
+    tracker (Spectrum-Analyser style). It classifies the 64K address space at runtime into code, data
+    and self-modifying-code (SMC), records a last-access stamp per address, and decodes branch
+    semantics (JR/DJNZ/JP/CALL/RST/RET) with the captured target when it is observable.
+*   It is core-independent: it works on raw `uint16_t` addresses and does not include `z80.h`. A
+    machine opts in by owning a `MemoryTracker` member and calling its hooks from the public `*Impl`
+    bus methods — `onFetchOpcode(address, opcode)`, `onPeek8(address, value)`,
+    `onPeek16(address, value)`, `onPoke8(address)` and `onPoke16(address)`. Classification uses a
+    "current instruction window": the built-in decode table tags each instruction's bytes (opcode and
+    operands) as code, reads/writes outside the window are data, and a write to a code address sets
+    SMC. See `tests/z80_memory_tracker_test.cpp` for a complete wiring example.
+*   Query API: `isCode`/`isData`/`isSMC(address)`, `lastAccess(address)` (stamp, 0 = never touched),
+    `lastBranchKind`/`hasBranchTarget`/`branchTarget`, `accessCount` and `reset()`.
+*   Performance: each observed byte costs one bitset set plus one stamp store, with no per-access
+    allocation and no global/static state, so a machine that never constructs a tracker pays nothing
+    (opt-in by construction). A constructed tracker reserves a fixed ~536 KiB (three 64K bitsets plus
+    a 64K `uint64_t` stamp array).
+*   Caveat: the decode table is exact for the main opcode set and best effort for the DD/FD/ED/CB
+    prefix forms, with a conservative length-1 fallback for unknown encodings. A data access landing
+    inside an instruction's operand span is classified as code, and stack push/pop and IM2
+    vector-table reads are data by design. The header comment documents these risks.
+
 *jspeccy at gmail dot com*
 
 

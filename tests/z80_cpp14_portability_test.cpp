@@ -11,6 +11,7 @@
 
 #include "z80.h"
 #include "z80_bus_interface.h"
+#include "z80_memory_tracker.h"
 #include "z80_types.h"
 
 #include <array>
@@ -119,6 +120,15 @@ int main() {
         results.expect(machine.cpu.getRegA() == 0x00, "countdown loop ends with A=0");
         results.expect(machine.cpu.isZeroFlag(), "DEC A sets the zero flag on the last iteration");
         results.expect(machine.cpu.isHalted(), "CPU is halted after HALT");
+
+        // Uso mínimo del rastreador opcional (z80_memory_tracker.h): se
+        // construye, se invoca un fetch y un peek, y se consulta la
+        // clasificación. Basta con que compile y se ejecute como C++14.
+        MemoryTracker tracker;
+        tracker.onFetchOpcode(0x0200, 0x00); // NOP -> código
+        tracker.onPeek8(0x3000, 0x55);       // lectura de un área de datos
+        results.expect(tracker.isCode(0x0200), "memory tracker tags a fetched opcode as code");
+        results.expect(tracker.isData(0x3000), "memory tracker tags a peeked byte as data");
 
         std::cout << "C++14 portability test: " << results.checks - results.failures << "/" << results.checks
                   << " checks passed" << std::endl;

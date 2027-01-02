@@ -230,6 +230,21 @@ add_test(
   COMMAND z80_halt_exec_done_test
   WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+# Verifica el rastreador de memoria opcional (include/z80_memory_tracker.h).
+add_executable(z80_memory_tracker_test z80_memory_tracker_test.cpp)
+target_compile_features(z80_memory_tracker_test PRIVATE cxx_std_14)
+
+if(TARGET z80cpp-static)
+  target_link_libraries(z80_memory_tracker_test PRIVATE z80cpp::z80cpp-static)
+elseif(TARGET z80cpp)
+  target_link_libraries(z80_memory_tracker_test PRIVATE z80cpp::z80cpp)
+endif()
+
+add_test(
+  NAME z80_memory_tracker_test
+  COMMAND z80_memory_tracker_test
+  WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
 # Pruebas de rendimiento con juegos (requieren archivos .tap)
 file(GLOB TAP_FILES "${CMAKE_CURRENT_SOURCE_DIR}/roms/*.tap")
 list(LENGTH TAP_FILES TAP_FILES_COUNT)
