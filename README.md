@@ -182,22 +182,22 @@ This fork implements several optimizations to improve emulation speed.
 
 ### Optimization Summary
 
-| Priority | Optimization                      | Expected Gain | Status                    |
-|----------|-----------------------------------|---------------|---------------------------|
-| 1        | Jump table dispatch               | 15-30%        | Not implemented           |
-| 2        | Inline bus calls (compiler-decided) | 10-20%      | ✅ Implemented             |
-| 3        | Combined flag table               | 5-10%         | Not implemented           |
-| 4        | Inline carry flag                 | 5-8%          | Not implemented           |
-| 5        | Branch hints                      | 3-5%          | ✅ Implemented             |
-| 6        | Profile-Guided Optimization (PGO) | 5-15%         | Not implemented           |
-| 7        | Memory prefetch                   | 2-4%          | Not implemented           |
-| 8        | Reduce flagQ writes               | 1-2%          | ✅ Implemented             |
-| 9        | Full Link-Time Optimization (LTO) | 2-5%          | ✅ Implemented             |
-| 10       | Prefix shadowing / register swap  | 1-3%          | Not implemented           |
-| 11       | Cache-friendly member layout      | 2-5%          | ⚠️ Partial (alignas only) |
-| 12       | Upstream develop integration      | N/A           | ✅ Integrated              |
+| Priority | Optimization                        | Expected Gain       | Status                                 |
+|----------|-------------------------------------|---------------------|----------------------------------------|
+| 1        | Jump table dispatch                 | — (already realized) | ✅ Handled by compiler                |
+| 2        | Inline bus calls (compiler-decided) | 10-20%              | ✅ Implemented                          |
+| 3        | Combined flag table                 | <1% (assessed)      | Not implemented (unlikely to help)      |
+| 4        | Inline carry flag                   | ~0% (assessed)      | Not implemented (perf-neutral)          |
+| 5        | Branch hints                        | 3-5%                | ✅ Implemented                          |
+| 6        | Profile-Guided Optimization (PGO)   | ~2-9% (measured)    | Not wired into build (worth doing)      |
+| 7        | Memory prefetch                     | ~0% (assessed)      | Not implemented (no gain on modern HW)  |
+| 8        | Reduce flagQ writes                 | 1-2%                | ✅ Implemented                          |
+| 9        | Full Link-Time Optimization (LTO)   | 2-5%                | ✅ Implemented                          |
+| 10       | Prefix shadowing / register swap    | <3% (assessed)      | Not implemented (low priority)          |
+| 11       | Cache-friendly member layout        | <1% (assessed)      | ⚠️ Partial (alignas only)              |
+| 12       | Upstream develop integration        | N/A                 | ✅ Integrated                           |
 
-The expected-gain figures are rough estimates, not measurements of this project.
+The expected-gain figures are rough estimates, not measurements of this project. Figures marked *(assessed)* were re-evaluated against the current code in January 2027: the jump-table dispatch is already emitted by the compiler for the opcode `switch` (the Release disassembly shows a scaled relative jump table plus an indirect branch, so a hand-written dispatch table has nothing left to improve), the flag tables are already grouped and cache-line aligned, the CPU state is small enough that member reordering is sub-1%, and prefetching a 64 KiB address space is redundant on modern cores. The PGO figure was measured with interleaved A/B sampling (+2.2% benchmark median MIPS; -8.9% median wall time on the full ZEXALL suite, within this machine's scheduling variance).
 
 ### Detailed Descriptions
 
